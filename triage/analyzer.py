@@ -22,10 +22,15 @@ def rank(issue, steps):
     return validate_order(response.choices[0].message.content, len(steps))
 
 
-def review(lines, ai=False):
+def review(lines, ai=False, saved_order=None):
     issue, steps = diagnose(lines)
     report = dict(issue=issue, remediation=list(steps), source="local")
-    if ai and issue != UNKNOWN[0]:
+    if issue == UNKNOWN[0]:
+        return report
+    if saved_order:
+        order = validate_order(saved_order, len(steps))
+        report.update(remediation=[steps[i] for i in order], source="AI ranked")
+    elif ai:
         try:
             order = rank(issue, steps)
         except Exception:
@@ -33,4 +38,5 @@ def review(lines, ai=False):
             report["source"] = "local fallback"
         else:
             report.update(remediation=[steps[i] for i in order], source="AI ranked")
+            report["order"] = order
     return report

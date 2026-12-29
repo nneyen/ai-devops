@@ -91,3 +91,12 @@ class ReviewTests(unittest.TestCase):
             client.post.return_value.text = "unexpected"
             with self.assertRaises(SystemExit):
                 send_to_slack(review([FAILURE]), practice=True)
+
+    @patch("triage.analyzer.rank", return_value=[2, 0, 1])
+    def test_reuse_ranked_checks(self, rank):
+        result = review([FAILURE], ai=True)
+        order = json.dumps({"order": result.pop("order")})
+        self.assertEqual(review([FAILURE], saved_order=order), result)
+        rank.assert_called_once()
+        with self.assertRaises(ValueError):
+            review([FAILURE], saved_order='{"order":[0,0,1]}')
