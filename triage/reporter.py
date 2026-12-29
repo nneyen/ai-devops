@@ -16,3 +16,13 @@ def send_to_slack(report):
             raise SystemExit("Slack delivery failed")
     except (KeyError, requests.RequestException):
         raise SystemExit("Slack delivery failed") from None
+
+
+def write_summary(report, target, stream):
+    title = {"unit": "Unit tests", "demo": "Demo application"}[target]
+    print(f"## {title} failed\n", file=stream)
+    print(report["issue"], file=stream)
+    print("\n### Suggested checks\n", file=stream)
+    for index, step in enumerate(report["remediation"], 1):
+        print(f"{index}. {step}", file=stream)
+    print(f"\nSource — {report['source']}. The first recognized symptom may be secondary.", file=stream)
