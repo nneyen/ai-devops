@@ -11,7 +11,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("log")
     parser.add_argument("--ai", action="store_true")
-    parser.add_argument("--slack", action="store_true")
+    delivery = parser.add_mutually_exclusive_group()
+    delivery.add_argument("--slack", action="store_true")
+    delivery.add_argument("--practice-slack", action="store_true")
     parser.add_argument("--summary", choices=["unit", "demo", "practice"])
     args = parser.parse_args()
     with open(args.log, errors="replace") as stream:
@@ -20,8 +22,8 @@ def main():
     if args.summary:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
             write_summary(report, args.summary, output)
-    if args.slack:
-        send_to_slack(report)
+    if args.slack or args.practice_slack:
+        send_to_slack(report, practice=args.practice_slack)
 
 
 if __name__ == "__main__":

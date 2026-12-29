@@ -16,6 +16,10 @@ on:
           - syntax
           - unknown
           - pass
+      notify_slack:
+        description: Notify Slack
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,6 +42,15 @@ jobs:
       - name: Explain failure
         if: failure() && steps.sample.outcome == 'failure'
         run: python3 -m triage.cli "$RUNNER_TEMP/practice.log" --summary practice
+      - name: Prepare Slack client
+        id: client
+        if: failure() && steps.sample.outcome == 'failure' && inputs.notify_slack
+        run: python3 -m pip install requests
+      - name: Notify Slack
+        if: failure() && steps.sample.outcome == 'failure' && steps.client.outcome == 'success' && inputs.notify_slack
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+        run: python3 -m triage.cli "$RUNNER_TEMP/practice.log" --practice-slack
       - name: Confirm successful run
         if: steps.sample.outcome == 'success'
         run: echo '### Practice passed. No diagnosis needed.' >> "$GITHUB_STEP_SUMMARY"
