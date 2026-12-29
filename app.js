@@ -1,15 +1,5 @@
-// app.js
-// script is designed to automatically fail in CI/CD pipeline
-
-
-console.log("Starting application...");
-
-const dbUrl = process.env.DATABASE_URL;
-
-// Intentional failure
-if (!dbUrl) {
+// Demo only. Never print connection details or contact a real database.
+if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL is not set");
 }
-
-console.log("Connecting to database:", dbUrl);
-console.log(undefinedVariable);
+console.log("Database configuration present");

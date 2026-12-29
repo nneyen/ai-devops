@@ -1,12 +1,22 @@
-# Project Name
+# AI-assisted pipeline reviewer
 
-## Summary
+A GitHub Actions demo that helps a developer investigate a failed job. Python identifies the first recognized error locally. An optional language model suggests three to five checks. The developer decides what to do. The tool never executes suggestions or retries deployments.
 
-This project is a diagnostic tool that intercepts GitHub Action failures and performs automated root cause analysis to provide recommendations for resolution using LLMs
+## Reproduce the incident
 
-Built logic to categorize failures and deliver actionable fixes to Slack.
+Use Python 3.9+ and Node.js from the repository root.
 
-## Status
+```sh
+python3 -m unittest discover -s tests
+env -u DATABASE_URL node app.js > demo.log 2>&1 || python3 scripts/investigate.py demo.log
+```
 
-![Status](https://img.shields.io/badge/status-active%20development-orange)
-This project is currently under **active development**. Features are being added and updated frequently.
+The app intentionally exits with an error. The report identifies the missing database setting and suggests checking the job reference, environment access and variable mapping. No account or API key is needed.
+
+## Data flow and limits
+
+- The parser recognizes missing DATABASE_URL, a Node module resolution error and a deployment progress deadline. Earlier unrecognized failures may be missed. A matched symptom does not establish root cause.
+- Only a fixed description of a recognized symptom goes to the model. Unknown logs receive local guidance. Invalid responses and provider failures fall back to local checks. Output validation checks format only. Review suggestions before acting.
+- For optional integrations install `python3 -m pip install openai requests`. Use `--ai` with `OPENAI_API_KEY` or `--slack` with `SLACK_WEBHOOK`. Slack receives the report and, in Actions, the run link. Keep credentials out of logs and source control.
+- Pushes and pull requests run offline tests. Once merged, manually run **Pipeline reviewer** on main to trigger the intentionally failing demo. Configured repository secrets enable the corresponding integrations. The failure stays visible. The workflow requests read-only contents access and does not upload raw logs.
+- The demo runs trusted sample code on the same runner as the reviewer. Isolate untrusted workloads from credentials before extending this to external builds.
