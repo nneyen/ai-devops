@@ -16,6 +16,10 @@ on:
           - syntax
           - unknown
           - pass
+      use_ai:
+        description: Use AI to prioritize possible causes
+        type: boolean
+        default: false
       notify_slack:
         description: Notify Slack
         type: boolean
@@ -39,9 +43,20 @@ jobs:
         run: |
           umask 077
           python3 examples/practice.py "$SCENARIO" > "$RUNNER_TEMP/practice.log" 2>&1
+      - name: Prepare AI client
+        if: failure() && steps.sample.outcome == 'failure' && inputs.use_ai
+        continue-on-error: true
+        run: python3 -m pip install --retries 1 --timeout 10 openai
       - name: Explain failure
+        id: analysis
         if: failure() && steps.sample.outcome == 'failure'
-        run: python3 -m triage.cli "$RUNNER_TEMP/practice.log" --summary practice
+        env:
+          OPENAI_API_KEY: ${{ inputs.use_ai && secrets.OPENAI_API_KEY || '' }}
+          USE_AI: ${{ inputs.use_ai }}
+        run: |
+          flags=()
+          if [[ "$USE_AI" == true ]]; then flags+=(--ai); fi
+          python3 -m triage.cli "$RUNNER_TEMP/practice.log" --summary practice "${flags[@]}"
       - name: Prepare Slack client
         id: client
         if: failure() && steps.sample.outcome == 'failure' && inputs.notify_slack
@@ -49,6 +64,8 @@ jobs:
       - name: Notify Slack
         if: failure() && steps.sample.outcome == 'failure' && steps.client.outcome == 'success' && inputs.notify_slack
         env:
+          PRACTICE_ORDER: ${{ steps.analysis.outputs.order }}
+          PRACTICE_SOURCE: ${{ steps.analysis.outputs.source }}
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
         run: python3 -m triage.cli "$RUNNER_TEMP/practice.log" --practice-slack
       - name: Confirm successful run

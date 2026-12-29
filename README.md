@@ -43,3 +43,9 @@ Try it locally before merging with the following commands.
 python3 examples/practice.py assertion > practice.log 2>&1 || python3 -m triage.cli practice.log
 python3 examples/practice.py pass
 ```
+
+### AI-assisted practice
+
+Select **Use AI to prioritize possible causes** to rank three reviewed cause-and-check pairs for known failures. The repository secret `OPENAI_API_KEY` enables the model call, which may incur API charges. The provider receives the fixed symptom and catalog entries only. Similar failures with the same signature provide identical evidence. Rankings are suggestions, not proof of root cause.
+
+The summary reports **AI ranked** for a validated response, **local fallback** for a provider or validation failure, and **local** when disabled or unrecognized. Slack can be enabled independently. It reconstructs the checklist using the validated index order without a second model request.

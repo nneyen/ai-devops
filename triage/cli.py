@@ -17,7 +17,16 @@ def main():
     parser.add_argument("--summary", choices=["unit", "demo", "practice"])
     args = parser.parse_args()
     with open(args.log, errors="replace") as stream:
-        report = review(collect(stream), args.ai)
+        saved = os.getenv("PRACTICE_ORDER") if args.practice_slack else None
+        report = review(collect(stream), args.ai, saved)
+    order = report.pop("order", None)
+    if args.summary == "practice" and os.getenv("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            if order:
+                print("order=" + json.dumps({"order": order}), file=output)
+            print("source=" + report["source"], file=output)
+    if args.practice_slack and not saved and os.getenv("PRACTICE_SOURCE") == "local fallback":
+        report["source"] = "local fallback"
     print(json.dumps(report, indent=2, ensure_ascii=True))
     if args.summary:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
