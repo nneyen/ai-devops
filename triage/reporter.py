@@ -19,7 +19,7 @@ def send_to_slack(report):
 
 
 def write_summary(report, target, stream):
-    title = {"unit": "Unit tests", "demo": "Demo application"}[target]
+    title = {"unit": "Unit tests", "demo": "Demo application", "practice": "Practice case"}[target]
     print(f"## {title} failed\n", file=stream)
     print(report["issue"], file=stream)
     print("\n### Suggested checks\n", file=stream)

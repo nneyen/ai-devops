@@ -28,3 +28,16 @@ The app intentionally exits with an error. The report identifies the missing dat
 On pushes and pull requests the unit test step captures output in a runner-local file. A nonzero exit keeps the job red and triggers an offline report in the Actions run summary. No model or Slack credentials are used for this path. The report lists the first recognized symptom and three checks. Generic failures stay unknown. Checkout failures, runner loss and unrelated workflows are outside this integration.
 
 Python signatures include failed assertions, missing modules, import errors, syntax and indentation errors, missing files and permission errors. For a full traceback, reproduce the test locally with the command above. The workflow deliberately omits raw test output from public logs.
+
+## Practice a failure
+
+Once the workflow is on the default branch, open **Actions → Pipeline failure practice → Run workflow**. Choose **assertion**, run it, then open the run summary. The sample expects 5 and receives 4. A red run is intentional. Read the diagnosis and three checks, then start a new run with **pass** to see the corrected expectation. Re-running the old run repeats its original input.
+
+Other choices exercise a missing module, a missing file, invalid syntax or an unexplained exit. The last case should report an unknown cause. This manual workflow uses local rules with no integration secrets and does not run on pushes or pull requests.
+
+Try it locally before merging with the following commands.
+
+```sh
+python3 examples/practice.py assertion > practice.log 2>&1 || python3 -m triage.cli practice.log
+python3 examples/practice.py pass
+```

@@ -12,7 +12,7 @@ def main():
     parser.add_argument("log")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument("--slack", action="store_true")
-    parser.add_argument("--summary", choices=["unit", "demo"])
+    parser.add_argument("--summary", choices=["unit", "demo", "practice"])
     args = parser.parse_args()
     with open(args.log, errors="replace") as stream:
         report = review(collect(stream), args.ai)
