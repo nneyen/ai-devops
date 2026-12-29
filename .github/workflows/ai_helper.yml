@@ -38,4 +38,4 @@ jobs:
           flags=()
           if [[ -n "$OPENAI_API_KEY" ]]; then flags+=(--ai); fi
           if [[ -n "$SLACK_WEBHOOK" ]]; then flags+=(--slack); fi
-          python3 scripts/investigate.py "$RUNNER_TEMP/demo.log" "${flags[@]}"
+          python3 -m triage.cli "$RUNNER_TEMP/demo.log" "${flags[@]}"
