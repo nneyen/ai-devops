@@ -1,50 +1,41 @@
-name: AI Pipeline Helper
+name: Pipeline reviewer
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
-on: [push]
+permissions:
+  contents: read
 
 jobs:
-  run-app:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Run App
-        run: |
-          set -o pipefail
-          node app.js 2>&1 | tee output.log
-
-      - name: Upload Logs on Failure
-        if: failure()
-        uses: actions/upload-artifact@v4
         with:
-          name: failure-logs
-          path: output.log
-  investigate:
-    needs: [run-app]
-    if: failure()
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests
+
+  demo:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download Logs
-        uses: actions/download-artifact@v4
         with:
-          name: failure-logs
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: "3.12"
-      - name: Install dependencies
-        run: |
-          pip install openai requests slack-sdk
-      - name: AI Investigation
+          persist-credentials: false
+      - name: Install optional integrations
+        run: python3 -m pip install openai requests
+      - name: Run application
+        id: app
+        run: node app.js > "$RUNNER_TEMP/demo.log" 2>&1
+      - name: Review failure
+        if: failure() && steps.app.outcome == 'failure'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          GITHUB_JOB_NAME: ${{ github.job }}
-          GITHUB_WORKFLOW_NAME: ${{ github.workflow }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          GITHUB_ACTOR: ${{ github.actor }}
-          TARGET_JOB_NAME: "Run App"
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-        run: python scripts/investigate.py output.log
+        run: |
+          flags=()
+          if [[ -n "$OPENAI_API_KEY" ]]; then flags+=(--ai); fi
+          if [[ -n "$SLACK_WEBHOOK" ]]; then flags+=(--slack); fi
+          python3 scripts/investigate.py "$RUNNER_TEMP/demo.log" "${flags[@]}"
