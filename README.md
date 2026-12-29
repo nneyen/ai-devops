@@ -33,7 +33,9 @@ Python signatures include failed assertions, missing modules, import errors, syn
 
 Once the workflow is on the default branch, open **Actions → Pipeline failure practice → Run workflow**. Choose **assertion**, run it, then open the run summary. The sample expects 5 and receives 4. A red run is intentional. Read the diagnosis and three checks, then start a new run with **pass** to see the corrected expectation. Re-running the old run repeats its original input.
 
-Other choices exercise a missing module, a missing file, invalid syntax or an unexplained exit. The last case should report an unknown cause. This manual workflow uses local rules with no integration secrets and does not run on pushes or pull requests.
+Other choices exercise a missing module, a missing file, invalid syntax or an unexplained exit. The last case should report an unknown cause. This manual workflow uses local rules and does not run on pushes or pull requests.
+
+**Notify Slack** is off by default. Enable it on a trusted branch to send one labeled practice alert on failure through the repository’s `SLACK_WEBHOOK`. Passing scenarios stay silent. A green notification step means Slack acknowledged the request. The simulated failure keeps the overall run red.
 
 Try it locally before merging with the following commands.
 

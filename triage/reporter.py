@@ -1,20 +1,27 @@
 import os
 
 
-def send_to_slack(report):
+def send_to_slack(report, *, practice=False):
     import requests
     body = report["issue"] + " (" + report["source"] + ")"
+    title = "Practice alert — simulated pipeline failure" if practice else "Pipeline failure"
+    body = f"{title}\n{body}"
     for i, step in enumerate(report["remediation"], 1):
         body += f"\n{i}. {step}"
     if os.getenv("GITHUB_RUN_ID"):
         body += f"\nhttps://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+    webhook = os.getenv("SLACK_WEBHOOK")
+    if not webhook:
+        raise SystemExit("Slack webhook is missing")
+    payload = {
+        "text": title,
+        "blocks": [{"type": "section", "text": {"type": "plain_text", "text": body}}],
+    }
     try:
-        response = requests.post(os.environ["SLACK_WEBHOOK"], timeout=10,
-                                 allow_redirects=False, json={"blocks": [
-                                     {"type": "section", "text": {"type": "plain_text", "text": body}}]})
-        if response.status_code != 200:
-            raise SystemExit("Slack delivery failed")
-    except (KeyError, requests.RequestException):
+        response = requests.post(webhook, timeout=10, allow_redirects=False, json=payload)
+        if response.status_code != 200 or response.text.strip() != "ok":
+            raise SystemExit(f"Slack did not confirm delivery (HTTP {response.status_code})")
+    except requests.RequestException:
         raise SystemExit("Slack delivery failed") from None
 
 

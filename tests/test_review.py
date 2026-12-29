@@ -65,10 +65,29 @@ class ReviewTests(unittest.TestCase):
     @patch.dict("os.environ", {"SLACK_WEBHOOK": "mock", "GITHUB_RUN_ID": ""})
     def test_slack_boundary(self):
         client = Mock()
+        client.RequestException = OSError
         client.post.return_value.status_code = 200
+        client.post.return_value.text = "ok"
         with patch.dict(sys.modules, requests=client):
             send_to_slack(review(["Error: Cannot find module 'private'"]))
         options = client.post.call_args.kwargs
         self.assertFalse(options["allow_redirects"])
         self.assertNotIn("private", str(options["json"]))
         self.assertEqual(options["json"]["blocks"][0]["text"]["type"], "plain_text")
+
+    @patch.dict("os.environ", {"SLACK_WEBHOOK": "mock", "GITHUB_RUN_ID": "123",
+                              "GITHUB_REPOSITORY": "example/test"})
+    def test_practice_delivery(self):
+        client = Mock()
+        client.RequestException = OSError
+        client.post.return_value.status_code = 200
+        client.post.return_value.text = "ok"
+        with patch.dict(sys.modules, requests=client):
+            send_to_slack(review(["AssertionError: private"]), practice=True)
+            payload = client.post.call_args.kwargs["json"]
+            self.assertIn("Practice alert", payload["text"])
+            self.assertIn("actions/runs/123", str(payload))
+            self.assertNotIn("private", str(payload))
+            client.post.return_value.text = "unexpected"
+            with self.assertRaises(SystemExit):
+                send_to_slack(review([FAILURE]), practice=True)
